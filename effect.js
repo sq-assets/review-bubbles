@@ -96,9 +96,10 @@ document.querySelectorAll('.reviews').forEach(async row=>{
   };
 
   /* Mobile: heart intro holds the screen, then a stacked list that pops in */
-  if(!sec||innerWidth<640){
-    if(ds.mobile==='stack'){
-      /* data-mobile="stack": a swipeable pile — swipe or tap the top review to send it to the back */
+  const DECK=!!sec&&innerWidth<640&&ds.mobile==='stack',DS=nv(ds.deckStep,.45);
+  if(!sec||(innerWidth<640&&!DECK)){
+    if(ds.mobile==='swipe'){
+      /* data-mobile="swipe": a swipeable pile — swipe or tap the top review to send it to the back */
       row.classList.add('rv-deck');bubbles.forEach(b=>row.append(b));
       const hint=document.createElement('p');hint.className='rv-deck-hint';hint.textContent=ds.deckHint||'Swipe for more \u2665';
       if(ds.introColor)hint.style.color=ds.introColor;row.after(hint);
@@ -144,19 +145,31 @@ document.querySelectorAll('.reviews').forEach(async row=>{
   const stage=document.createElement('div');stage.className='rv-stage';
   if((ds.shape||'bubble')==='heart'){sec.classList.add('rv-shape-heart');if(ds.heartWidth)sec.style.setProperty('--rv-hw',ds.heartWidth)}
   bubbles.forEach(b=>stage.append(b));
-  sec.classList.add('rv-on');sec.append(stage);
-  const N=bubbles.length,I=introOn?INTRO:0;
+  sec.classList.add('rv-on');if(DECK)sec.classList.add('rv-mdeck');sec.append(stage);
+  const N=bubbles.length,I=introOn?INTRO:0,TOT=DECK?(N-1)*DS:N*STEP;
   let cur=0;
   const paintI=introOn?makeIntro(sec):null;
   const paintIntro=()=>{if(paintI)paintI(clamp(cur/I))};
   const scene=document.createElement('div');scene.className='rv-scene';
   const hb=()=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-bottom'))||0;
-  const sz=()=>{if(scene.isConnected)scene.style.height=(sec.getBoundingClientRect().height+innerHeight*(I+N*STEP+HOLD))+'px'};
+  const sz=()=>{if(scene.isConnected)scene.style.height=(sec.getBoundingClientRect().height+innerHeight*(I+TOT+HOLD))+'px'};
   let tgt=0,raf=null;
   const GA=Math.PI*(3-Math.sqrt(5));
   const NS=N-(bubbles.some(b=>b.classList.contains('rv-centre'))?1:0);
   const spots=bubbles.map((b,i)=>{if(b.classList.contains('rv-centre'))return{x:0,y:0,r:0,f:1};const a=i*GA+.6,r=.35+.65*Math.sqrt((i+.5)/Math.max(NS,1));return{x:Math.cos(a)*r,y:Math.sin(a)*r,r:jit(i+60,TILT)}});
-  const paint=()=>{
+  /* data-mobile="stack": phones pin the section under the headline; scrolling slides each review off to the side */
+  let dTop=0,dFit=1;
+  const dlay=()=>{sec.style.height=(innerHeight-hb())+'px';
+    bubbles.forEach(b=>b.style.minHeight='');const mh=Math.max(...bubbles.map(b=>b.offsetHeight));bubbles.forEach(b=>b.style.minHeight=mh+'px');
+    const ws=sec.querySelector('.rv-word span'),sr=sec.getBoundingClientRect();
+    dTop=(ws?ws.getBoundingClientRect().bottom-sr.top:0)+12;const avail=stage.clientHeight-dTop-24;dFit=Math.min(1,avail/(mh+30));
+    bubbles.forEach(b=>b.style.top=(dTop+mh*dFit/2)+'px')};
+  const dpaint=()=>{const W=stage.clientWidth,p=(cur-I)/DS;
+    bubbles.forEach((b,i)=>{const t=i===N-1?0:ease(clamp(p-i)),dir=i%2?-1:1,dep=Math.max(0,i-Math.max(p,0)),dc=Math.min(dep,3);
+      b.style.opacity=I?clamp((cur-I*.8)/(I*.2))*(dep<4?1:0):(dep<4?1:0);b.style.zIndex=100-i;
+      b.style.transform='translate(-50%,-50%) translate('+(dir*W*1.15*t+jit(i+3,8)*Math.min(dep,1)).toFixed(1)+'px,'+(dc*7).toFixed(1)+'px) rotate('+(jit(i+60,4)+dir*22*t).toFixed(2)+'deg) scale('+(dFit*(1-dc*.03)).toFixed(3)+')'});
+    paintIntro()};
+  const paint=DECK?dpaint:()=>{
     const W=stage.clientWidth,H=stage.clientHeight;
     bubbles.forEach((b,i)=>{
       const sp=spots[i];
@@ -172,15 +185,16 @@ document.querySelectorAll('.reviews').forEach(async row=>{
     paintIntro();
   };
   const tick=()=>{cur+=(tgt-cur)*SMOOTH;if(Math.abs(tgt-cur)<.001)cur=tgt;paint();raf=cur!==tgt?requestAnimationFrame(tick):null};
-  const update=()=>{if(!scene.isConnected)return;tgt=clamp((hb()-scene.getBoundingClientRect().top)/innerHeight,0,I+N*STEP);if(!raf)raf=requestAnimationFrame(tick)};
+  const update=()=>{if(!scene.isConnected)return;tgt=clamp((hb()-scene.getBoundingClientRect().top)/innerHeight,0,I+TOT);if(!raf)raf=requestAnimationFrame(tick)};
   const check=()=>{
     const edit=document.body.classList.contains('sqs-edit-mode-active');
-    if(edit&&scene.isConnected){scene.replaceWith(sec);cur=tgt=I+N*STEP;paint()}
+    if(edit&&scene.isConnected){scene.replaceWith(sec);cur=tgt=I+TOT;paint()}
     if(!edit&&!scene.isConnected){sec.before(scene);scene.append(sec);sz();update()}
   };
   new MutationObserver(check).observe(document.body,{attributes:true,attributeFilter:['class']});
+  if(DECK){dlay();addEventListener('load',()=>{dlay();paint()});if(document.fonts)document.fonts.ready.then(()=>{dlay();sz();paint()})}
   check();paint();
   addEventListener('scroll',update,{passive:true});
-  addEventListener('resize',()=>{sz();update()});
+  addEventListener('resize',()=>{if(DECK)dlay();sz();update()});
   addEventListener('load',()=>{sz();update()});
 });
