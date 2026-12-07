@@ -51,3 +51,7 @@ body.sqs-edit-mode-active .rv-cover,body.sqs-edit-mode-active .rv-heart{display:
 .rv-mwrap{position:absolute!important;top:0;left:0;right:0;z-index:50;pointer-events:none}
 .rv-mstick{position:sticky;top:0;overflow:hidden}
 body.sqs-edit-mode-active .rv-mwrap{display:none!important}
+
+/* featured review (data-featured="on"): wider, lands centred on top */
+.rv-bubble.rv-featured{width:var(--rv-fw,min(62vw,760px))}
+.rv-bubble.rv-featured .rv-quote{font-size:.94em}
