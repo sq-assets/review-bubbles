@@ -161,6 +161,7 @@ document.querySelectorAll('.reviews').forEach(async row=>{
   let dTop=0,dFit=1;
   const dlay=()=>{sec.style.height=(innerHeight-hb())+'px';
     bubbles.forEach(b=>b.style.minHeight='');const mh=Math.max(...bubbles.map(b=>b.offsetHeight));bubbles.forEach(b=>b.style.minHeight=mh+'px');
+    const hd=document.querySelector('#header'),wd=sec.querySelector('.rv-word');if(wd)wd.style.paddingTop=(Math.max(14,(hd?hd.offsetHeight:0)-hb()+6)+nv(ds.deckTop,0))+'px';
     const ws=sec.querySelector('.rv-word span'),sr=sec.getBoundingClientRect();
     dTop=(ws?ws.getBoundingClientRect().bottom-sr.top:0)+12;const avail=stage.clientHeight-dTop-24;dFit=Math.min(1,avail/(mh+30));
     bubbles.forEach(b=>b.style.top=(dTop+mh*dFit/2)+'px')};

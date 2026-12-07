@@ -63,5 +63,5 @@ body.sqs-edit-mode-active .rv-mwrap{display:none!important}
 body.sqs-edit-mode-active .rv-deck .rv-bubble{opacity:1!important}
 /* data-mobile="stack": pinned pile under the headline, scroll slides reviews away */
 .rv-mdeck{overflow:hidden}
-.rv-mdeck .rv-word{align-items:flex-start;padding-top:14px}
+.rv-mdeck .rv-word{align-items:flex-start;padding-top:14px;box-sizing:border-box}
 .rv-mdeck .rv-bubble{width:86%;top:50%}
