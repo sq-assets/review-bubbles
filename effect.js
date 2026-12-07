@@ -97,9 +97,31 @@ document.querySelectorAll('.reviews').forEach(async row=>{
 
   /* Mobile: heart intro holds the screen, then a stacked list that pops in */
   if(!sec||innerWidth<640){
+    if(ds.mobile==='stack'){
+      /* data-mobile="stack": a swipeable pile — swipe or tap the top review to send it to the back */
+      row.classList.add('rv-deck');bubbles.forEach(b=>row.append(b));
+      const hint=document.createElement('p');hint.className='rv-deck-hint';hint.textContent=ds.deckHint||'Swipe for more \u2665';
+      if(ds.introColor)hint.style.color=ds.introColor;row.after(hint);
+      let order=bubbles.slice();
+      const rot=b=>jit(bubbles.indexOf(b)+60,5);
+      const lay=()=>{bubbles.forEach(b=>b.style.minHeight='');const mh=Math.max(...bubbles.map(b=>b.offsetHeight));bubbles.forEach(b=>b.style.minHeight=mh+'px');row.style.height=(mh+50)+'px';
+        order.forEach((b,k)=>{b.style.zIndex=100-k;b.style.opacity=k<4?1:0;
+          b.style.transform=`translate(-50%,-50%) translate(${k?jit(k+3,10):0}px,${k*7}px) rotate(${rot(b)}deg) scale(${1-k*.03})`})};
+      const top=()=>order[0];let sx=0,sy=0,dx=0,t0=0,drag=false;
+      const fly=dir=>{const b=top();b.style.transform=`translate(-50%,-50%) translate(${dir*innerWidth}px,-30px) rotate(${dir*25}deg)`;b.style.opacity=0;
+        setTimeout(()=>{order.push(order.shift());lay()},320)};
+      row.addEventListener('pointerdown',e=>{if(!top().contains(e.target))return;drag=true;sx=e.clientX;sy=e.clientY;dx=0;t0=Date.now();top().classList.add('rv-drag')});
+      row.addEventListener('pointermove',e=>{if(!drag)return;dx=e.clientX-sx;if(Math.abs(e.clientY-sy)>Math.abs(dx)+8&&Math.abs(dx)<10)return;
+        top().style.transform=`translate(-50%,-50%) translate(${dx}px,0) rotate(${rot(top())+dx/18}deg)`});
+      const end=()=>{if(!drag)return;drag=false;top().classList.remove('rv-drag');
+        if(Math.abs(dx)>70)fly(Math.sign(dx));else if(Math.abs(dx)<6&&Date.now()-t0<300)fly(1);else lay()};
+      row.addEventListener('pointerup',end);row.addEventListener('pointercancel',end);
+      lay();addEventListener('load',lay);addEventListener('resize',lay);if(document.fonts)document.fonts.ready.then(lay);
+    }else{
     row.classList.add('rv-list');bubbles.forEach(b=>row.append(b));
     const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.2});
     bubbles.forEach(b=>io.observe(b));
+    }
     if(sec&&introOn){
       sec.classList.add('rv-on');
       const wrap=document.createElement('div');wrap.className='rv-mwrap';

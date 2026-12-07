@@ -55,3 +55,9 @@ body.sqs-edit-mode-active .rv-mwrap{display:none!important}
 /* featured review (data-featured="on"): wider, lands centred on top */
 .rv-bubble.rv-featured{width:var(--rv-fw,min(62vw,760px))}
 .rv-bubble.rv-featured .rv-quote{font-size:.94em}
+/* data-mobile="stack": swipeable pile on phones */
+.reviews.rv-deck{position:relative;z-index:2;margin:10px 0}
+.rv-deck .rv-bubble{position:absolute;left:50%;top:50%;width:86%;touch-action:pan-y;user-select:none;cursor:grab;transition:transform .45s cubic-bezier(.3,1.3,.5,1),opacity .3s}
+.rv-deck .rv-bubble.rv-drag{transition:none}
+.rv-deck-hint{position:relative;z-index:2;text-align:center;font-size:.85rem;letter-spacing:.08em;text-transform:uppercase;margin:6px 0 0;opacity:.8}
+body.sqs-edit-mode-active .rv-deck .rv-bubble{opacity:1!important}
