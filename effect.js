@@ -7,16 +7,16 @@ document.querySelectorAll('.reviews').forEach(async row=>{
   const back=t=>1+2.4*Math.pow(t-1,3)+1.4*Math.pow(t-1,2);
   const jit=(i,sp)=>{const v=Math.sin(i*999.7)*43758.5453;return((v-Math.floor(v))-.5)*2*sp};
   let items=[];
-  const FEAT=(ds.featured||'off')==='on';let feat=[];
+  const FM=ds.featured||'off',FEAT=FM==='on';let feat=[];
   try{let all=(await (await fetch(ds.collection+'?format=json')).json()).items||[];
-    /* data-featured="on": the post marked Featured in Squarespace lands last, centred on top */
+    /* data-featured="on": the post marked Featured lands last, centred on top (wider). "last": the last review lands centred, normal size */
     if(FEAT){feat=all.filter(i=>i.starred).slice(0,1);all=all.filter(i=>!i.starred)}
     items=all.slice(0,+(ds.max||6)).concat(feat)}catch(e){return}
   if(!items.length)return;
   const bg=list(ds.cardColors),tx=list(ds.cardTextColors);
   const sec=row.closest('.page-section');
   const bubbles=items.map((it,i)=>{
-    const b=document.createElement('article');b.className='rv-bubble'+(feat.includes(it)?' rv-featured':'');
+    const b=document.createElement('article');b.className='rv-bubble'+(feat.includes(it)?' rv-featured':'')+((FEAT&&feat.includes(it))||(FM==='last'&&i===items.length-1)?' rv-centre':'');
     if(bg.length)b.style.setProperty('--rv-bg',bg[i%bg.length]);
     if(tx.length)b.style.setProperty('--rv-text',tx[i%tx.length]);
     const name=(ds.names||'on')!=='off'&&it.tags&&it.tags[0]?`<span class="rv-name">${it.tags[0]}</span>`:'';
@@ -132,8 +132,8 @@ document.querySelectorAll('.reviews').forEach(async row=>{
   const sz=()=>{if(scene.isConnected)scene.style.height=(sec.getBoundingClientRect().height+innerHeight*(I+N*STEP+HOLD))+'px'};
   let tgt=0,raf=null;
   const GA=Math.PI*(3-Math.sqrt(5));
-  const NS=N-(feat.length?1:0);
-  const spots=bubbles.map((b,i)=>{if(b.classList.contains('rv-featured'))return{x:0,y:0,r:0,f:1};const a=i*GA+.6,r=.35+.65*Math.sqrt((i+.5)/Math.max(NS,1));return{x:Math.cos(a)*r,y:Math.sin(a)*r,r:jit(i+60,TILT)}});
+  const NS=N-(bubbles.some(b=>b.classList.contains('rv-centre'))?1:0);
+  const spots=bubbles.map((b,i)=>{if(b.classList.contains('rv-centre'))return{x:0,y:0,r:0,f:1};const a=i*GA+.6,r=.35+.65*Math.sqrt((i+.5)/Math.max(NS,1));return{x:Math.cos(a)*r,y:Math.sin(a)*r,r:jit(i+60,TILT)}});
   const paint=()=>{
     const W=stage.clientWidth,H=stage.clientHeight;
     bubbles.forEach((b,i)=>{
@@ -141,7 +141,7 @@ document.querySelectorAll('.reviews').forEach(async row=>{
       const mx=(W/2-b.offsetWidth*LAND*.35)*SPREAD,my=(H/2-b.offsetHeight*LAND*.35)*SPREAD;
       const k=(cur-I)/STEP,t=clamp((k-i-READ)/(1-READ)),e=back(t);
       const px=jit(i,14),py=jit(i+50,14),pr=jit(i+100,6);
-      const L=sp.f?nv(ds.featuredScale,1):LAND;
+      const L=sp.f?nv(ds.featuredScale,FEAT?1:LAND):LAND;
       const x=px+(sp.x*mx-px)*e,y=py+(sp.y*my-py)*e,r=pr+(sp.r-pr)*e,sc=1+(L-1)*e;
       b.style.opacity=I?clamp((cur-I*.8)/(I*.2)).toFixed(3):'1';
       b.style.zIndex=t<=0?100-i:(t<1?200:10+i);
